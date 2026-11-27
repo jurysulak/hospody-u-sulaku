@@ -109,6 +109,36 @@
       white-space: nowrap;
       margin-left: .75rem;
     }
+
+    /* Lístek jako posuvný pás: telefon 1 karta (s náhledem další), tablet 2, počítač 3 */
+    .menu-track {
+      display: flex;
+      gap: 1.5rem;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      scrollbar-width: none;
+      padding: .25rem .125rem 1rem;
+      justify-content: safe center;
+      overscroll-behavior-x: contain;
+    }
+    .menu-track::-webkit-scrollbar { display: none; }
+    .menu-track:focus-visible { outline: 2px solid #f59e0b; outline-offset: 4px; border-radius: 1rem; }
+    .menu-track > .menu-card {
+      flex: 0 0 85%;
+      scroll-snap-align: start;
+      min-width: 0;
+    }
+    @media (min-width: 640px) {
+      .menu-track > .menu-card { flex-basis: calc((100% - 1.5rem) / 2); }
+    }
+    @media (min-width: 1024px) {
+      .menu-track > .menu-card { flex-basis: calc((100% - 3rem) / 3); }
+    }
+    .menu-arrow:disabled { opacity: .3; cursor: default; }
+    .menu-dot { width: .5rem; height: .5rem; border-radius: 9999px; background: #44403c; transition: all .2s; }
+    .menu-dot.active { width: 1.5rem; background: #f59e0b; }
+    @media (prefers-reduced-motion: reduce) { .menu-track { scroll-behavior: auto; } }
   </style>
 
   <link rel="icon" type="image/png" href="img/favicon-192.png">
@@ -344,9 +374,23 @@
         </div>
       </div>
 
-      <!-- Mřížka menu -->
-      <!-- Mřížka menu -->
-      <div class="flex flex-wrap justify-center gap-6">
+      <!-- Ovládání lístku: na mobilu šipky + tečky, na větší obrazovce jen tečky -->
+      <div class="flex items-center justify-center gap-4 mb-4">
+        <button type="button" class="menu-arrow sm:hidden w-10 h-10 flex items-center justify-center rounded-full bg-stone-800 border border-stone-700 text-amber-400"
+          data-smer="-1" aria-label="Předchozí část lístku"><i class="fa-solid fa-chevron-left"></i></button>
+        <div class="flex items-center gap-2" id="menuDots"></div>
+        <button type="button" class="menu-arrow sm:hidden w-10 h-10 flex items-center justify-center rounded-full bg-stone-800 border border-stone-700 text-amber-400"
+          data-smer="1" aria-label="Další část lístku"><i class="fa-solid fa-chevron-right"></i></button>
+      </div>
+
+      <!-- Posuvný pás s lístkem (šipky, tečky, tah prstem, šipky na klávesnici) -->
+      <div class="relative">
+        <button type="button" class="menu-arrow hidden sm:flex absolute -left-3 lg:-left-6 top-1/2 -translate-y-1/2 z-10 w-11 h-11 items-center justify-center rounded-full bg-stone-800/95 border border-stone-700 text-amber-400 shadow-xl hover:bg-amber-500 hover:text-stone-950 transition-colors"
+          data-smer="-1" aria-label="Předchozí část lístku"><i class="fa-solid fa-chevron-left"></i></button>
+        <button type="button" class="menu-arrow hidden sm:flex absolute -right-3 lg:-right-6 top-1/2 -translate-y-1/2 z-10 w-11 h-11 items-center justify-center rounded-full bg-stone-800/95 border border-stone-700 text-amber-400 shadow-xl hover:bg-amber-500 hover:text-stone-950 transition-colors"
+          data-smer="1" aria-label="Další část lístku"><i class="fa-solid fa-chevron-right"></i></button>
+
+      <div class="menu-track" id="menuTrack" tabindex="0" role="region" aria-label="Jídelní a nápojový lístek – posouvejte do stran">
         <!-- 1. PIVNÍ SPECIALITKY -->
         <div class="menu-card p-6 rounded-2xl bg-stone-900/90 border border-amber-500/30 shadow-xl"
           data-category="pivo">
@@ -759,6 +803,7 @@
           </div>
         </div>
 
+      </div>
       </div>
 
     </div>
@@ -1635,7 +1680,78 @@
           card.classList.add('hidden');
         }
       });
+
+      const track = document.getElementById('menuTrack');
+      if (track) { track.scrollTo({ left: 0, behavior: 'auto' }); obnovPasListku(); }
     }
+
+    // 2b. Posuvný pás lístku – šipky, tečky, klávesnice
+    function viditelneKartyListku() {
+      return [...document.querySelectorAll('#menuTrack > .menu-card')].filter(c => !c.classList.contains('hidden'));
+    }
+    function aktualniKartaListku() {
+      const track = document.getElementById('menuTrack');
+      const karty = viditelneKartyListku();
+      const zacatek = track.getBoundingClientRect().left;
+      let nejblizsi = 0, rozdil = Infinity;
+      karty.forEach((k, i) => {
+        const d = Math.abs(k.getBoundingClientRect().left - zacatek);
+        if (d < rozdil) { rozdil = d; nejblizsi = i; }
+      });
+      return nejblizsi;
+    }
+    function posunNaKartu(index) {
+      const track = document.getElementById('menuTrack');
+      const karty = viditelneKartyListku();
+      if (!karty.length) return;
+      const k = karty[Math.max(0, Math.min(index, karty.length - 1))];
+      track.scrollTo({ left: k.offsetLeft - karty[0].offsetLeft });
+    }
+    function posunListek(smer) {
+      posunNaKartu(aktualniKartaListku() + smer);
+    }
+    function obnovPasListku() {
+      const track = document.getElementById('menuTrack');
+      const tecky = document.getElementById('menuDots');
+      if (!track || !tecky) return;
+      const karty = viditelneKartyListku();
+      const konec = track.scrollLeft + track.clientWidth >= track.scrollWidth - 4;
+      const zacatek = track.scrollLeft <= 4;
+      const aktualni = konec ? karty.length - 1 : aktualniKartaListku();
+
+      document.querySelectorAll('.menu-arrow').forEach(b => {
+        b.disabled = b.dataset.smer === '-1' ? zacatek : konec;
+      });
+
+      const lzePosouvat = track.scrollWidth > track.clientWidth + 4;
+      if (tecky.childElementCount !== karty.length) {
+        tecky.innerHTML = '';
+        karty.forEach((k, i) => {
+          const t = document.createElement('button');
+          t.type = 'button';
+          t.className = 'menu-dot';
+          t.setAttribute('aria-label', 'Přejít na: ' + (k.querySelector('h3')?.textContent.trim() || (i + 1)));
+          t.addEventListener('click', () => posunNaKartu(i));
+          tecky.appendChild(t);
+        });
+      }
+      tecky.parentElement.classList.toggle('invisible', !lzePosouvat);
+      [...tecky.children].forEach((t, i) => t.classList.toggle('active', i === aktualni));
+    }
+    document.addEventListener('DOMContentLoaded', () => {
+      const track = document.getElementById('menuTrack');
+      if (!track) return;
+      document.querySelectorAll('.menu-arrow').forEach(b =>
+        b.addEventListener('click', () => posunListek(Number(b.dataset.smer))));
+      let cekani;
+      track.addEventListener('scroll', () => { cancelAnimationFrame(cekani); cekani = requestAnimationFrame(obnovPasListku); }, { passive: true });
+      track.addEventListener('keydown', e => {
+        if (e.key === 'ArrowRight') { e.preventDefault(); posunListek(1); }
+        if (e.key === 'ArrowLeft') { e.preventDefault(); posunListek(-1); }
+      });
+      window.addEventListener('resize', obnovPasListku);
+      obnovPasListku();
+    });
 
     // 3. Filtrování fotogalerie
     function filterGallery(category, clickedBtn) {
