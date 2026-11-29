@@ -1946,9 +1946,9 @@
     //    { nazev: 'Makrela na grilu', kdy: 'Každý pátek od 17:00', popis: 'Makrela se salátkem a chlebem za 179 Kč.',
     //      obrazek: 'img/makrela.jpg', do: '2026-12-31' },
     const AKCE = [
-      { nazev: '„Pohádkový" Mikuláš U Šuláků', kdy: 'Pátek 4. 12. 2026 od 20:00',
+      { nazev: '„Pohádkový“ Mikuláš U Šuláků', kdy: 'Pátek 4. 12. 2026 od 20:00',
         popis: 'Přátelské posezení s opavskou skupinou POPELKA a živou hudbou. Omezený počet míst – rezervace na 777 743 750 nebo přes formulář.',
-        do: '2026-12-04' },
+        obrazek: 'img/mikulas-2026.jpg', do: '2026-12-04' },
     ];
 
     function zobrazAkce() {
@@ -1965,7 +1965,7 @@
         karta.className = 'w-full sm:w-[21rem] rounded-2xl overflow-hidden bg-stone-900 border border-stone-800 shadow-xl flex flex-col';
         karta.innerHTML = `
           ${a.obrazek ? `<button type="button" class="block w-full bg-stone-950" aria-label="Zvětšit leták">
-            <img src="${esc(a.obrazek)}" alt="${esc(a.nazev)}" loading="lazy" class="w-full aspect-[2/3] object-cover"></button>` : ''}
+            <img src="${esc(a.obrazek)}" alt="${esc(a.nazev)}" loading="lazy" class="w-full aspect-[210/297] object-cover"></button>` : ''}
           <div class="p-5 flex flex-col gap-2 flex-1">
             ${a.kdy ? `<span class="self-start text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-red-600/15 border border-red-500/40 text-red-300">${esc(a.kdy)}</span>` : ''}
             <h3 class="text-lg font-bold text-stone-100">${esc(a.nazev)}</h3>
