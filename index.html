@@ -1946,9 +1946,6 @@
     //    { nazev: 'Makrela na grilu', kdy: 'Každý pátek od 17:00', popis: 'Makrela se salátkem a chlebem za 179 Kč.',
     //      obrazek: 'img/makrela.jpg', do: '2026-12-31' },
     const AKCE = [
-      { nazev: '„Pohádkový“ Mikuláš U Šuláků', kdy: 'Pátek 4. 12. 2026 od 20:00',
-        popis: 'Přátelské posezení s opavskou skupinou POPELKA a živou hudbou. Omezený počet míst – rezervace na 777 743 750 nebo přes formulář.',
-        obrazek: 'img/mikulas-2026.jpg', do: '2026-12-04' },
     ];
 
     function zobrazAkce() {
@@ -2143,7 +2140,7 @@
     <div class="relative w-full bg-stone-950 flex items-center justify-center overflow-hidden max-h-[65vh]">
       <img 
         id="promoImage" 
-        src="img/husihody.jpg" 
+        src="img/mikulas-2026.jpg" 
         alt="Aktuální akce" 
         class="w-full h-auto object-contain max-h-[65vh] block"
       />
@@ -2172,12 +2169,14 @@
   // NASTAVENÍ AKTUÁLNÍ AKCE
   // ==========================================
   const currentPromo = {
-    active: false,                     // true = zapnuto, false = vypnuto
-    image: "img/husihody.jpg",        // změněno na .jpg
-    title: "Svatomartinské husí hody",
-    subtitle: "6. – 7. listopadu v Hospodě U Šuláků",
+    active: true,                      // true = zapnuto, false = vypnuto
+    do: '2026-12-04',                  // poslední den akce (RRRR-MM-DD) – potom se okno samo vypne
+    image: "img/mikulas-2026.jpg",
+    title: "„Pohádkový“ Mikuláš U Šuláků",
+    subtitle: "Pátek 4. 12. od 20:00 · živá hudba skupiny Popelka · omezený počet míst",
     buttonText: "Rezervovat stůl",
-    buttonLink: "#rezervace"
+    buttonLink: "#rezervace",
+    tlacitko: "Mikuláš 4. 12."         // text červeného tlačítka po zavření okna
   };
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -2190,7 +2189,17 @@
     const openPromoFloatingBtn = document.getElementById('openPromoFloatingBtn');
     const floatingBtnText = document.getElementById('floatingBtnText');
 
-    if (!promoModal || !currentPromo.active) return;
+    const dnesPromo = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Prague' }).format(new Date());
+    if (!promoModal || !currentPromo.active || (currentPromo.do && currentPromo.do < dnesPromo)) return;
+
+    // Červený odkaz „Akce" v menu otevře toto okno
+    document.querySelectorAll('[data-akce-link]').forEach(a => {
+      a.classList.remove('hidden');
+      a.addEventListener('click', e => { e.preventDefault(); showPromo(); });
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && promoModal.classList.contains('flex')) hidePromo();
+    });
 
     promoImage.src = currentPromo.image;
     promoImage.alt = currentPromo.title;
@@ -2198,7 +2207,7 @@
     promoSub.textContent = currentPromo.subtitle;
     promoCtaBtn.textContent = currentPromo.buttonText;
     promoCtaBtn.href = currentPromo.buttonLink;
-    if (floatingBtnText) floatingBtnText.textContent = currentPromo.title;
+    if (floatingBtnText) floatingBtnText.textContent = currentPromo.tlacitko || currentPromo.title;
 
     function showPromo() {
       promoModal.classList.remove('hidden');
@@ -2209,14 +2218,15 @@
     function hidePromo() {
       promoModal.classList.add('hidden');
       promoModal.classList.remove('flex');
-      sessionStorage.setItem('sulak_promo_closed', 'true');
+      try { sessionStorage.setItem('sulak_promo_closed', 'true'); } catch (e) {}
       if (openPromoFloatingBtn) {
         openPromoFloatingBtn.classList.remove('hidden');
         openPromoFloatingBtn.classList.add('flex');
       }
     }
 
-    const isClosed = sessionStorage.getItem('sulak_promo_closed');
+    let isClosed = null;
+    try { isClosed = sessionStorage.getItem('sulak_promo_closed'); } catch (e) {}
     if (!isClosed) {
       setTimeout(showPromo, 600);
     } else {
