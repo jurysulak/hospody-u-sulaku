@@ -1904,6 +1904,13 @@
       if (waBtn) waBtn.href = waUrl;
       if (waFallbackBtn) waFallbackBtn.href = waUrl;
 
+      // Žádost se zapíše i do kalendáře rezervací v pokladně (nezávisle na e-mailu – když pokladna neodpoví, e-mail odejde stejně)
+      fetch('https://hospoda-system.vercel.app/api/reservations/public', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, phone, email, date, time, guests, area, note: [typAkce && `Typ akce: ${typAkce}`, poznamka].filter(Boolean).join(' · ') })
+      }).catch((err) => console.warn('Rezervaci se nepodařilo zapsat do pokladny:', err));
+
       const templateParams = {
         name: name,
         phone: phone,
