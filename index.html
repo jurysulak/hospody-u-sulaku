@@ -76,15 +76,17 @@
     .promo-karta { width: min-content; max-width: 100%; }
     .promo-letak { width: auto; height: auto; max-width: calc(100vw - 20px);
       max-height: calc(100vh - 170px); max-height: calc(100dvh - 170px); }
-    /* Počítač: leták vlevo přes celou výšku, text a tlačítko vpravo vedle něj */
+    /* Počítač: leták co nejvyšší, text a tlačítko pod ním v jednom nízkém řádku */
+    #promoModal { overflow-y: auto; }
+    .promo-karta { margin: auto; }
     @media (min-width: 768px) {
-      .promo-karta.promo-karta { flex-direction: row; }
-      .promo-karta .promo-letak { max-height: calc(100vh - 34px); max-height: calc(100dvh - 34px);
-        max-width: calc(100vw - 300px); }
-      .promo-karta .promo-lista { width: 250px; flex: 0 0 250px; justify-content: center; padding: 24px 20px;
-        border-top: 0; border-left: 1px solid #292524; }
-      .promo-karta #promoTitle { font-size: 1.05rem; line-height: 1.35; }
-      .promo-karta #promoSub { display: block; margin-top: 8px; font-size: .85rem; line-height: 1.5; }
+      .promo-karta .promo-letak { max-height: none; max-width: none;
+        width: min(calc(100vw - 40px), calc((100vh - 112px) * 0.671));
+        width: min(calc(100vw - 40px), calc((100dvh - 112px) * 0.671)); }
+      .promo-karta .promo-lista { flex-direction: row; justify-content: space-between; gap: 16px; }
+      .promo-karta .promo-lista > div { text-align: left; }
+      .promo-karta #promoCtaBtn { width: auto; }
+      .promo-karta #promoSub { display: none; }
     }
     .promo-zvetsit { position: absolute; left: 10px; bottom: 10px; padding: 5px 11px; border-radius: 999px;
       background: rgba(0,0,0,.72); color: #e7e5e4; font-size: 12px; font-weight: 600; pointer-events: none; }
