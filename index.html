@@ -72,6 +72,15 @@
     @font-face { font-family: 'Inter'; font-style: normal; font-weight: 300 800; font-display: swap;
       src: url(fonts/inter-latin.woff2) format('woff2');
       unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+    /* Vyskakovací okno s letákem – leták co největší, ale celý na obrazovce */
+    .promo-karta { width: auto; max-width: min(100%, 60rem); }
+    .promo-letak { width: auto; height: auto; max-width: 100%;
+      max-height: calc(100vh - 170px); max-height: calc(100dvh - 170px); }
+    .promo-zvetsit { position: absolute; left: 10px; bottom: 10px; padding: 5px 11px; border-radius: 999px;
+      background: rgba(0,0,0,.72); color: #e7e5e4; font-size: 12px; font-weight: 600; pointer-events: none; }
+    @media (min-width: 640px) {
+      .promo-letak { max-height: calc(100vh - 120px); max-height: calc(100dvh - 120px); }
+    }
   </style>
 
   <script>
@@ -2149,8 +2158,8 @@
 </div>
 
 <!-- Promo / Akční vyskakovací okno (vycentrované zpět na střed) -->
-<div id="promoModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/85 backdrop-blur-sm transition-opacity duration-300">
-  <div class="relative w-full max-w-lg rounded-2xl bg-[#1c1917] border border-amber-500/50 shadow-2xl overflow-hidden flex flex-col">
+<div id="promoModal" class="fixed inset-0 z-50 hidden items-center justify-center p-2 sm:p-4 bg-black/85 backdrop-blur-sm transition-opacity duration-300">
+  <div class="promo-karta relative rounded-2xl bg-[#1c1917] border border-amber-500/50 shadow-2xl overflow-hidden flex flex-col">
     
     <!-- Tlačítko Zavřít -->
     <button 
@@ -2163,17 +2172,18 @@
     </button>
 
     <!-- Plakát / Leták akce -->
-    <div class="relative w-full bg-stone-950 flex items-center justify-center overflow-hidden max-h-[65vh]">
+    <a id="promoImageLink" href="img/vanoce-2026.webp" target="_blank" rel="noopener" class="relative block bg-stone-950" title="Otevřít leták ve velkém">
       <img 
         id="promoImage" 
         src="img/vanoce-2026.webp" 
         alt="Vánoční a novoroční otevírací doba" 
-        class="w-full h-auto object-contain max-h-[65vh] block"
+        class="promo-letak block"
       />
-    </div>
+      <span class="promo-zvetsit"><i class="fa-solid fa-magnifying-glass-plus mr-1"></i>Zvětšit</span>
+    </a>
 
     <!-- Spodní lišta -->
-    <div class="p-4 sm:p-5 bg-[#171412] border-t border-stone-800 flex flex-col sm:flex-row items-center justify-between gap-3">
+    <div class="p-3 sm:p-4 bg-[#171412] border-t border-stone-800 flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-3">
       <div class="text-center sm:text-left">
         <span id="promoTitle" class="block font-bold text-amber-400 text-sm uppercase tracking-wider">Husí hody</span>
         <span id="promoSub" class="text-xs text-stone-300">Počet míst je omezený, doporučujeme rezervaci!</span>
@@ -2228,6 +2238,7 @@
     });
 
     promoImage.src = currentPromo.image;
+    document.getElementById('promoImageLink').href = currentPromo.image;
     promoImage.alt = currentPromo.title;
     promoTitle.textContent = currentPromo.title;
     promoSub.textContent = currentPromo.subtitle;
