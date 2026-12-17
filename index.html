@@ -81,8 +81,8 @@
     .promo-karta { margin: auto; }
     @media (min-width: 768px) {
       .promo-karta .promo-letak { max-height: none; max-width: none;
-        width: min(calc(100vw - 40px), calc((100vh - 112px) * 0.671));
-        width: min(calc(100vw - 40px), calc((100dvh - 112px) * 0.671)); }
+        width: min(calc(100vw - 40px), calc((100vh - 112px) * var(--pomer, 0.671)));
+        width: min(calc(100vw - 40px), calc((100dvh - 112px) * var(--pomer, 0.671))); }
       .promo-karta .promo-lista { flex-direction: row; justify-content: space-between; gap: 16px; }
       .promo-karta .promo-lista > div { text-align: left; }
       .promo-karta #promoCtaBtn { width: auto; }
@@ -2193,6 +2193,14 @@
       />
       <span class="promo-zvetsit"><i class="fa-solid fa-magnifying-glass-plus mr-1"></i>Zvětšit</span>
     </a>
+    <!-- Šipky mezi letáky (jen když je jich víc) -->
+    <button id="promoPrev" type="button" aria-label="Předchozí leták" class="promo-sipka hidden absolute left-2 top-1/2 -translate-y-1/2 z-10 w-10 h-10 items-center justify-center rounded-full bg-stone-900/80 text-white hover:bg-stone-800 border border-stone-600 shadow-md">
+      <i class="fa-solid fa-chevron-left"></i>
+    </button>
+    <button id="promoNext" type="button" aria-label="Další leták" class="promo-sipka hidden absolute right-2 top-1/2 -translate-y-1/2 z-10 w-10 h-10 items-center justify-center rounded-full bg-stone-900/80 text-white hover:bg-stone-800 border border-stone-600 shadow-md">
+      <i class="fa-solid fa-chevron-right"></i>
+    </button>
+    <span id="promoPocet" class="hidden absolute top-4 left-3 z-10 px-2.5 py-1 rounded-full bg-black/70 text-stone-200 text-xs font-bold"></span>
 
     <!-- Spodní lišta -->
     <div class="promo-lista p-3 sm:p-4 bg-[#171412] border-t border-stone-800 flex flex-col items-center gap-2 sm:gap-3">
@@ -2214,31 +2222,130 @@
 
 <script>
   // ==========================================
-  // NASTAVENÍ AKTUÁLNÍ AKCE
+  // NASTAVENÍ AKTUÁLNÍCH LETÁKŮ (víc letáků = šipky mezi nimi)
   // ==========================================
-  const currentPromo = {
-    active: true,                      // true = zapnuto, false = vypnuto
-    do: '2027-01-03',                  // poslední den akce (RRRR-MM-DD) – potom se okno samo vypne
-    image: "img/vanoce-2026.webp",
-    title: "Vánoční a novoroční otevírací doba",
-    subtitle: "23. 12. – 3. 1. · Krásné svátky přeje Hospoda U Šuláků",
-    buttonText: "Rezervovat stůl",
-    buttonLink: "#rezervace",
-    tlacitko: "Otevírací doba o svátcích"         // text červeného tlačítka po zavření okna
-  };
+  // Každý leták sám zmizí den po datu „do" (RRRR-MM-DD). Pořadí = pořadí v okně.
+  // pomer = šířka / výška obrázku (aby byl na počítači celý na obrazovce).
+  const promoLetaky = [
+    {
+      id: "uzavrena-2026-12-21",
+      do: "2026-12-21",
+      image: "img/uzavrena-2026-12-21.webp",
+      pomer: 0.7076,
+      title: "21. 12. od 17:00 uzavřená společnost",
+      subtitle: "Děkujeme za pochopení",
+      buttonText: "Rezervovat stůl",
+      buttonLink: "#rezervace",
+      tlacitko: "21. 12. uzavřená společnost"
+    },
+    {
+      id: "vanoce-2026",
+      do: "2027-01-03",
+      image: "img/vanoce-2026.webp",
+      pomer: 0.6711,
+      title: "Vánoční a novoroční otevírací doba",
+      subtitle: "23. 12. – 3. 1. · Krásné svátky přeje Hospoda U Šuláků",
+      buttonText: "Rezervovat stůl",
+      buttonLink: "#rezervace",
+      tlacitko: "Otevírací doba o svátcích"
+    }
+  ];
 
   document.addEventListener('DOMContentLoaded', () => {
     const promoModal = document.getElementById('promoModal');
+    const promoKarta = promoModal && promoModal.querySelector('.promo-karta');
     const closePromoBtn = document.getElementById('closePromoBtn');
     const promoImage = document.getElementById('promoImage');
+    const promoImageLink = document.getElementById('promoImageLink');
     const promoTitle = document.getElementById('promoTitle');
     const promoSub = document.getElementById('promoSub');
     const promoCtaBtn = document.getElementById('promoCtaBtn');
+    const promoPrev = document.getElementById('promoPrev');
+    const promoNext = document.getElementById('promoNext');
+    const promoPocet = document.getElementById('promoPocet');
     const openPromoFloatingBtn = document.getElementById('openPromoFloatingBtn');
     const floatingBtnText = document.getElementById('floatingBtnText');
 
     const dnesPromo = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Prague' }).format(new Date());
-    if (!promoModal || !currentPromo.active || (currentPromo.do && currentPromo.do < dnesPromo)) return;
+    const aktivni = promoLetaky.filter(p => !p.do || p.do >= dnesPromo);
+    if (!promoModal || aktivni.length === 0) return;
+
+    // Zavřené letáky si pamatujeme jen do zavření prohlížeče
+    let zavrene = [];
+    try { zavrene = JSON.parse(sessionStorage.getItem('sulak_promo_zavrene') || '[]'); } catch (e) {}
+    let zobrazene = aktivni.filter(p => !zavrene.includes(p.id));
+    let index = 0;
+
+    function ulozZavrene() {
+      try { sessionStorage.setItem('sulak_promo_zavrene', JSON.stringify(zavrene)); } catch (e) {}
+    }
+
+    function vykresli() {
+      const p = zobrazene[index];
+      promoImage.src = p.image;
+      promoImageLink.href = p.image;
+      promoImage.alt = p.title;
+      if (promoKarta) promoKarta.style.setProperty('--pomer', p.pomer || 0.671);
+      promoTitle.textContent = p.title;
+      promoSub.textContent = p.subtitle;
+      promoCtaBtn.textContent = p.buttonText;
+      promoCtaBtn.href = p.buttonLink;
+      const vic = zobrazene.length > 1;
+      [promoPrev, promoNext, promoPocet].forEach(el => {
+        el.classList.toggle('hidden', !vic);
+        el.classList.toggle('flex', vic && el !== promoPocet);
+      });
+      promoPocet.textContent = `${index + 1} / ${zobrazene.length}`;
+    }
+
+    function posun(o) {
+      if (zobrazene.length < 2) return;
+      index = (index + o + zobrazene.length) % zobrazene.length;
+      vykresli();
+    }
+
+    function ukazTlacitko() {
+      if (!openPromoFloatingBtn) return;
+      if (floatingBtnText) floatingBtnText.textContent = aktivni.length > 1
+        ? `Aktuality (${aktivni.length})`
+        : (aktivni[0].tlacitko || aktivni[0].title);
+      openPromoFloatingBtn.classList.remove('hidden');
+      openPromoFloatingBtn.classList.add('flex');
+    }
+
+    // Otevření z tlačítka nebo z menu ukáže zase všechny letáky
+    function showPromo() {
+      zobrazene = aktivni.slice();
+      index = 0;
+      vykresli();
+      promoModal.classList.remove('hidden');
+      promoModal.classList.add('flex');
+      if (openPromoFloatingBtn) openPromoFloatingBtn.classList.add('hidden');
+    }
+
+    function skryjOkno() {
+      promoModal.classList.add('hidden');
+      promoModal.classList.remove('flex');
+      ukazTlacitko();
+    }
+
+    // Křížek zavře jen tento leták – když zbývá další, naskočí on
+    function zavriLetak() {
+      const p = zobrazene[index];
+      if (!zavrene.includes(p.id)) zavrene.push(p.id);
+      ulozZavrene();
+      zobrazene.splice(index, 1);
+      if (zobrazene.length === 0) return skryjOkno();
+      if (index >= zobrazene.length) index = 0;
+      vykresli();
+    }
+
+    // Kliknutí mimo okno / tlačítko rezervace zavře celé okno
+    function hidePromo() {
+      aktivni.forEach(p => { if (!zavrene.includes(p.id)) zavrene.push(p.id); });
+      ulozZavrene();
+      skryjOkno();
+    }
 
     // Červený odkaz „Akce" v menu otevře toto okno
     document.querySelectorAll('[data-akce-link]').forEach(a => {
@@ -2246,46 +2353,35 @@
       a.addEventListener('click', e => { e.preventDefault(); showPromo(); });
     });
     document.addEventListener('keydown', e => {
-      if (e.key === 'Escape' && promoModal.classList.contains('flex')) hidePromo();
+      if (!promoModal.classList.contains('flex')) return;
+      if (e.key === 'Escape') zavriLetak();
+      if (e.key === 'ArrowLeft') posun(-1);
+      if (e.key === 'ArrowRight') posun(1);
     });
 
-    promoImage.src = currentPromo.image;
-    document.getElementById('promoImageLink').href = currentPromo.image;
-    promoImage.alt = currentPromo.title;
-    promoTitle.textContent = currentPromo.title;
-    promoSub.textContent = currentPromo.subtitle;
-    promoCtaBtn.textContent = currentPromo.buttonText;
-    promoCtaBtn.href = currentPromo.buttonLink;
-    if (floatingBtnText) floatingBtnText.textContent = currentPromo.tlacitko || currentPromo.title;
+    // Přejetí prstem na mobilu
+    let startX = null;
+    promoKarta.addEventListener('touchstart', e => { startX = e.touches[0].clientX; }, { passive: true });
+    promoKarta.addEventListener('touchend', e => {
+      if (startX === null) return;
+      const dx = e.changedTouches[0].clientX - startX;
+      startX = null;
+      if (Math.abs(dx) > 50) posun(dx < 0 ? 1 : -1);
+    }, { passive: true });
 
-    function showPromo() {
-      promoModal.classList.remove('hidden');
-      promoModal.classList.add('flex');
-      if (openPromoFloatingBtn) openPromoFloatingBtn.classList.add('hidden');
-    }
-
-    function hidePromo() {
-      promoModal.classList.add('hidden');
-      promoModal.classList.remove('flex');
-      try { sessionStorage.setItem('sulak_promo_closed', 'true'); } catch (e) {}
-      if (openPromoFloatingBtn) {
-        openPromoFloatingBtn.classList.remove('hidden');
-        openPromoFloatingBtn.classList.add('flex');
-      }
-    }
-
-    let isClosed = null;
-    try { isClosed = sessionStorage.getItem('sulak_promo_closed'); } catch (e) {}
-    if (!isClosed) {
-      setTimeout(showPromo, 600);
+    if (zobrazene.length > 0) {
+      vykresli();
+      setTimeout(() => {
+        promoModal.classList.remove('hidden');
+        promoModal.classList.add('flex');
+      }, 600);
     } else {
-      if (openPromoFloatingBtn) {
-        openPromoFloatingBtn.classList.remove('hidden');
-        openPromoFloatingBtn.classList.add('flex');
-      }
+      ukazTlacitko();
     }
 
-    closePromoBtn.addEventListener('click', hidePromo);
+    closePromoBtn.addEventListener('click', zavriLetak);
+    promoPrev.addEventListener('click', () => posun(-1));
+    promoNext.addEventListener('click', () => posun(1));
     promoCtaBtn.addEventListener('click', hidePromo);
     promoModal.addEventListener('click', (e) => {
       if (e.target === promoModal) hidePromo();
